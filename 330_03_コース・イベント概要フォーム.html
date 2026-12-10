@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>コース・イベント概要フォーム（手書き用）</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+    :root {
+      --primary-color: #9e2a2b;
+      --accent-pink: #f28482;
+      --bg-light: #fdf8f5;
+      --border-color: #c8b6b6;
+      --line-color: #999999;
+      --text-main: #222222;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans JP', "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+      background-color: #e9ecef;
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    /* Steuerleiste (wird beim Drucken ausgeblendet) */
+    .toolbar {
+      max-width: 210mm;
+      margin: 0 auto 15px auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff;
+      padding: 12px 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    .toolbar p {
+      font-size: 13px;
+      color: #555;
+    }
+
+    .btn-print {
+      background-color: var(--primary-color);
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .btn-print:hover {
+      background-color: #7d1f20;
+    }
+
+    /* A4-Blatt */
+    .page-a4 {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 13mm 15mm;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    }
+
+    /* Handschrift-Linien */
+    .write-line {
+      border-bottom: 1px solid var(--line-color);
+      min-height: 24px;
+      width: 100%;
+    }
+
+    /* Kopfbereich */
+    .header-box {
+      border-bottom: 3px solid var(--primary-color);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .top-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 8px;
+    }
+
+    .category-badge {
+      background-color: var(--primary-color);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+
+    .field-labeled {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .field-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: #666;
+      white-space: nowrap;
+      padding-bottom: 2px;
+    }
+
+    /* Abschnitte */
+    .section-block {
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary-color);
+      border-left: 4px solid var(--primary-color);
+      padding-left: 8px;
+      margin-bottom: 8px;
+    }
+
+    /* Schreibkasten für Beschreibung */
+    .desc-box {
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 6px 10px;
+      margin-bottom: 10px;
+    }
+
+    .desc-box .write-line {
+      height: 24px;
+    }
+
+    .desc-box .write-line:last-child {
+      border-bottom: none;
+    }
+
+    /* 3 Highlights */
+    .highlights-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .highlight-card {
+      background: var(--bg-light);
+      border: 1px solid var(--border-color);
+      border-radius: 5px;
+      padding: 6px 8px 8px 8px;
+    }
+
+    .highlight-card span {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary-color);
+      margin-bottom: 4px;
+    }
+
+    .highlight-card .write-line {
+      height: 22px;
+    }
+
+    /* Zeitplan */
+    .schedule-header {
+      display: flex;
+      align-items: flex-end;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .part-badge {
+      background-color: var(--accent-pink);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 3px 10px;
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+
+    .timetable {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .timetable th {
+      background-color: var(--primary-color);
+      color: #fff;
+      font-weight: 700;
+      padding: 5px;
+      border: 1px solid var(--primary-color);
+      text-align: center;
+      width: 12.5%;
+    }
+
+    .timetable td {
+      border: 1px solid #888;
+      height: 30px;
+    }
+
+    /* Haupttabelle: 募集要項 */
+    .details-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .details-table th {
+      width: 24%;
+      background-color: var(--bg-light);
+      color: var(--primary-color);
+      font-weight: 700;
+      text-align: left;
+      padding: 7px 10px;
+      border: 1px solid var(--border-color);
+    }
+
+    .details-table td {
+      width: 76%;
+      padding: 7px 10px;
+      border: 1px solid var(--border-color);
+      height: 34px;
+    }
+
+    .inline-group {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .checkbox-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .checkbox-box {
+      display: inline-block;
+      width: 14px;
+      height: 14px;
+      border: 1.5px solid var(--primary-color);
+      border-radius: 2px;
+    }
+
+    /* Anmeldung & QR */
+    .apply-box {
+      border: 2px solid var(--primary-color);
+      border-radius: 6px;
+      padding: 10px 12px;
+      background-color: #fffafa;
+      display: grid;
+      grid-template-columns: 1fr 100px;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .apply-fields {
+      display: grid;
+      grid-template-columns: 115px 1fr;
+      gap: 8px;
+      font-size: 12.5px;
+      align-items: end;
+    }
+
+    .apply-fields strong {
+      color: var(--primary-color);
+    }
+
+    .qr-placeholder {
+      width: 100px;
+      height: 100px;
+      border: 1px dashed #999;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 10px;
+      color: #888;
+    }
+
+    /* Footer */
+    .organizer-footer {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid #ccc;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      gap: 20px;
+    }
+
+    .organizer-footer div {
+      flex: 1;
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .organizer-footer strong {
+      white-space: nowrap;
+      color: #444;
+    }
+
+    /* Druck-Einstellungen (A4) */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+
+      body {
+        background: none;
+        padding: 0;
+      }
+
+      .toolbar {
+        display: none !important;
+      }
+
+      .page-a4 {
+        box-shadow: none;
+        margin: 0;
+        width: 210mm;
+        height: 297mm;
+        padding: 12mm 15mm;
+      }
+
+      .timetable th,
+      .part-badge,
+      .category-badge,
+      .details-table th,
+      .highlight-card,
+      .apply-box {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <p>手書き記入用のシンプルなA4フォームです。「印刷 / PDF保存」を押して印刷してください。</p>
+    <button class="btn-print" onclick="window.print()">🖨️ 印刷 / PDF保存 (A4)</button>
+  </div>
+
+  <div class="page-a4">
+
+    <!-- Kopfbereich -->
+    <div class="header-box">
+      <div class="top-meta">
+        <div class="category-badge">コース・イベント案内</div>
+        <div class="field-labeled">
+          <span class="field-label">キャッチコピー：</span>
+          <div class="write-line"></div>
+        </div>
+      </div>
+
+      <div class="field-labeled" style="margin-bottom: 8px;">
+        <span class="field-label">タイトル：</span>
+        <div class="write-line" style="height: 28px;"></div>
+      </div>
+
+      <div class="field-labeled">
+        <span class="field-label">サブタイトル：</span>
+        <div class="write-line"></div>
+      </div>
+    </div>
+
+    <!-- Kursbeschreibung & Highlights -->
+    <div class="section-block">
+      <div class="section-title">■ コース・イベント概要</div>
+      <div class="desc-box">
+        <div class="write-line"></div>
+        <div class="write-line"></div>
+        <div class="write-line"></div>
+      </div>
+
+      <div class="highlights-grid">
+        <div class="highlight-card">
+          <span>POINT 1</span>
+          <div class="write-line"></div>
+        </div>
+        <div class="highlight-card">
+          <span>POINT 2</span>
+          <div class="write-line"></div>
+        </div>
+        <div class="highlight-card">
+          <span>POINT 3</span>
+          <div class="write-line"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zeitplan -->
+    <div class="section-block">
+      <div class="section-title">■ 開講スケジュール・時間割</div>
+      <div class="schedule-header">
+        <div class="part-badge">Part ______</div>
+        <div class="field-labeled" style="width: 38%;">
+          <span class="field-label">期間：</span>
+          <div class="write-line"></div>
+        </div>
+        <div class="field-labeled" style="flex: 1;">
+          <span class="field-label">備考：</span>
+          <div class="write-line"></div>
+        </div>
+      </div>
+
+      <table class="timetable">
+        <thead>
+          <tr>
+            <th>時間</th>
+            <th>日</th>
+            <th>月</th>
+            <th>火</th>
+            <th>水</th>
+            <th>木</th>
+            <th>金</th>
+            <th>土</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+          </tr>
+          <tr>
+            <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Details -->
+    <div class="section-block">
+      <div class="section-title">■ 募集要項・詳細</div>
+      <table class="details-table">
+        <tr>
+          <th>○ 日時 / 開催日</th>
+          <td></td>
+        </tr>
+        <tr>
+          <th>○ 時間・授業回数</th>
+          <td></td>
+        </tr>
+        <tr>
+          <th>○ レッスン形態</th>
+          <td>
+            <div class="inline-group">
+              <span class="checkbox-item"><span class="checkbox-box"></span> 来校（対面）</span>
+              <span class="checkbox-item"><span class="checkbox-box"></span> オンライン</span>
+              <div class="field-labeled" style="flex: 1;">
+                <span class="field-label">備考：</span>
+                <div class="write-line" style="min-height: 18px;"></div>
+              </div>
+            </div>
+          </td>
+        </tr>
+        <tr>
+          <th>○ 対象 / 受講目安</th>
+          <td></td>
+        </tr>
+        <tr>
+          <th>○ 定員</th>
+          <td></td>
+        </tr>
+        <tr>
+          <th>○ 参加費 / 参加料</th>
+          <td></td>
+        </tr>
+        <tr>
+          <th>○ 場所 / 会場</th>
+          <td></td>
+        </tr>
+        <tr>
+          <th>○ 持ち物・備考</th>
+          <td></td>
+        </tr>
+      </table>
+    </div>
+
+    <!-- Anmeldung -->
+    <div class="apply-box">
+      <div class="apply-fields">
+        <strong>【申込締め切り】</strong>
+        <div class="write-line"></div>
+
+        <strong>【申込方法】</strong>
+        <div class="write-line"></div>
+
+        <strong>【申込URL】</strong>
+        <div class="write-line"></div>
+      </div>
+      <div class="qr-placeholder">QRコード</div>
+    </div>
+
+    <!-- Veranstalter & Kontakt -->
+    <div class="organizer-footer">
+      <div>
+        <strong>○ 主催：</strong>
+        <div class="write-line"></div>
+      </div>
+      <div>
+        <strong>○ お問い合わせ：</strong>
+        <div class="write-line"></div>
+      </div>
+    </div>
+
+  </div>
+
+</body>
+</html>
