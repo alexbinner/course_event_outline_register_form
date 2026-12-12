@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>コース・イベント概要一覧（自動生成）</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap');
+
+    :root {
+      --primary-color: #9e2a2b;
+      --accent-pink: #f28482;
+      --bg-light: #fdf8f5;
+      --border-color: #c8b6b6;
+      --text-main: #222222;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Noto Sans JP', "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+      background-color: #e9ecef;
+      color: var(--text-main);
+      line-height: 1.5;
+      padding: 20px;
+    }
+
+    /* Steuerleiste (wird beim Drucken ausgeblendet) */
+    .toolbar {
+      max-width: 210mm;
+      margin: 0 auto 15px auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: #fff;
+      padding: 12px 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    }
+
+    .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar select {
+      padding: 8px 12px;
+      font-size: 14px;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      font-family: inherit;
+    }
+
+    .btn-print {
+      background-color: var(--primary-color);
+      color: #fff;
+      border: none;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 700;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-print:hover {
+      background-color: #7d1f20;
+    }
+
+    /* A4-Blatt */
+    .page-a4 {
+      width: 210mm;
+      min-height: 297mm;
+      margin: 0 auto 25px auto;
+      background: #ffffff;
+      padding: 13mm 15mm;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+      page-break-after: always;
+    }
+
+    .page-a4:last-child {
+      page-break-after: auto;
+    }
+
+    /* Kopfbereich */
+    .header-box {
+      border-bottom: 3px solid var(--primary-color);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .top-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 6px;
+    }
+
+    .category-badge {
+      background-color: var(--primary-color);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+
+    .catchcopy-text {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary-color);
+      flex: 1;
+    }
+
+    .main-title {
+      font-size: 23px;
+      font-weight: 700;
+      color: #111;
+      line-height: 1.3;
+      margin-bottom: 4px;
+    }
+
+    .sub-title {
+      font-size: 14px;
+      color: #444;
+      font-weight: 500;
+    }
+
+    /* Abschnitte */
+    .section-block {
+      margin-bottom: 14px;
+    }
+
+    .section-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary-color);
+      border-left: 4px solid var(--primary-color);
+      padding-left: 8px;
+      margin-bottom: 8px;
+    }
+
+    /* Beschreibungsbox */
+    .desc-box {
+      border: 1px solid var(--border-color);
+      border-radius: 4px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      font-size: 13.5px;
+      white-space: pre-line;
+      min-height: 68px;
+    }
+
+    /* 3 Highlights */
+    .highlights-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .highlight-card {
+      background: var(--bg-light);
+      border: 1px solid var(--border-color);
+      border-radius: 5px;
+      padding: 8px 10px;
+    }
+
+    .highlight-card span {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary-color);
+      margin-bottom: 3px;
+    }
+
+    .highlight-card p {
+      font-size: 12.5px;
+      font-weight: 500;
+      line-height: 1.4;
+    }
+
+    /* Zeitplan */
+    .schedule-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 8px;
+      font-size: 13px;
+    }
+
+    .part-badge {
+      background-color: var(--accent-pink);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 3px 12px;
+      border-radius: 2px;
+      white-space: nowrap;
+    }
+
+    .timetable {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .timetable th {
+      background-color: var(--primary-color);
+      color: #fff;
+      font-weight: 700;
+      padding: 5px;
+      border: 1px solid var(--primary-color);
+      text-align: center;
+      width: 12.5%;
+    }
+
+    .timetable td {
+      border: 1px solid #888;
+      height: 30px;
+      text-align: center;
+      padding: 3px;
+      font-weight: 500;
+    }
+
+    .timetable td.active-slot {
+      background-color: #fde8e8;
+      color: var(--primary-color);
+      font-weight: 700;
+    }
+
+    /* Haupttabelle: 募集要項 */
+    .details-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .details-table th {
+      width: 24%;
+      background-color: var(--bg-light);
+      color: var(--primary-color);
+      font-weight: 700;
+      text-align: left;
+      padding: 7px 10px;
+      border: 1px solid var(--border-color);
+    }
+
+    .details-table td {
+      width: 76%;
+      padding: 7px 10px;
+      border: 1px solid var(--border-color);
+      white-space: pre-line;
+    }
+
+    .inline-group {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .checkbox-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .checkbox-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 15px;
+      height: 15px;
+      border: 1.5px solid var(--primary-color);
+      border-radius: 2px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary-color);
+    }
+
+    /* Anmeldung & QR */
+    .apply-box {
+      border: 2px solid var(--primary-color);
+      border-radius: 6px;
+      padding: 10px 12px;
+      background-color: #fffafa;
+      display: grid;
+      grid-template-columns: 1fr 100px;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .apply-fields {
+      display: grid;
+      grid-template-columns: 115px 1fr;
+      gap: 6px 8px;
+      font-size: 12.5px;
+      align-items: center;
+    }
+
+    .apply-fields strong {
+      color: var(--primary-color);
+    }
+
+    .apply-url {
+      word-break: break-all;
+      color: #0056b3;
+      font-size: 12px;
+    }
+
+    .qr-placeholder {
+      width: 100px;
+      height: 100px;
+      border: 1px solid #ddd;
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-size: 10px;
+      color: #888;
+      overflow: hidden;
+    }
+
+    .qr-placeholder img {
+      width: 96px;
+      height: 96px;
+      display: block;
+    }
+
+    /* Footer */
+    .organizer-footer {
+      margin-top: 12px;
+      padding-top: 8px;
+      border-top: 1px solid #ccc;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      gap: 20px;
+    }
+
+    .organizer-footer div {
+      flex: 1;
+    }
+
+    .organizer-footer strong {
+      color: #444;
+    }
+
+    .organizer-footer img {
+      width: 90px;
+      height: 90px;
+      object-fit: contain;
+      vertical-align: middle;
+      margin-left: 10px;
+    }
+
+    /* Druck-Einstellungen (A4) */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+
+      body {
+        background: none;
+        padding: 0;
+      }
+
+      .toolbar {
+        display: none !important;
+      }
+
+      .page-a4 {
+        box-shadow: none;
+        margin: 0;
+        width: 210mm;
+        height: 297mm;
+        padding: 12mm 15mm;
+      }
+
+      .timetable th,
+      .timetable td.active-slot,
+      .part-badge,
+      .category-badge,
+      .details-table th,
+      .highlight-card,
+      .apply-box {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <label for="courseSelect"><strong>表示選択：</strong></label>
+      <select id="courseSelect" onchange="renderCourses()">
+        <option value="all">すべてのコースを表示</option>
+      </select>
+    </div>
+    <button class="btn-print" onclick="window.print()">🖨️ 印刷 / PDF保存 (A4)</button>
+  </div>
+
+  <!-- Hier werden die Kurse automatisch eingefügt -->
+  <div id="courseContainer"></div>
+
+  <script>
+    // =========================================================================
+    // HIER DEINE DATEN EINTRAGEN ODER ANPASSEN
+    // =========================================================================
+    const courses = [
+      {
+        category: "イベント・ワークショップ",
+        catchcopy: "マインクラフトで楽しくプログラミング体験！",
+        title: "国際キッズプログラミング体験教室 2027",
+        subtitle: "〜こども食堂向け, 国際キッズプログラミング〜",
+        description: "教育版マインクラフトを使って、英語のボキャブラリーや簡単な指示文を学びながら、プログラミングの基礎（MakeCode）を体験する特別講座です。初心者でも安心して参加できます。",
+        point1: "英語の単語・フレーズが自然と身につく",
+        point2: "プログラミング的思考力を楽しく育成",
+        point3: "参加証明書を渡す！",
+        part: "第一回",
+        period: "2027年2月6日(土) ",
+        scheduleNote: "※ご希望の日程を選択できます",
+        // Zeitplan-Zeilen: [Zeit, So, Mo, Di, Mi, Do, Fr, Sa]
+        timetable: [
+          ["小学1・2年生 (10:00〜11:00) ", "", "", "", "", "", "", "○"],
+          ["小学3〜5年生 (11:15〜11:45) ", "", "", "", "", "", "", "○"]
+        ],
+        dates: "2027年2月6日(土)（全2回）",
+        duration: "1回 30分 × 全2回（計役60時間）",
+        inPerson: true,
+        online: false,
+        formatNote: "PCはスクールにてご用意いたします",
+        target: "小学1・2年生 | 小学3〜5年生（初心者歓迎）",
+        capacity: "各回 6名（先着順）",
+        fee: "無料",
+        location: "四季の色こども食堂（福岡市博多区）",
+        itemsNote: "手ぶら（PC持参不要）",
+        deadline: "2027年2月22日(月) 18:00まで",
+        applyMethod: "下記URLまたはQRコードの専用フォームよりお申し込みください",
+        applyUrl: "https://forms.gle/Cf3z91oiX5mKkoXU9",
+        organizer: "<br>アドバンスクール<br>福岡天神校",
+        contact: "<br>TEL: 092-791-7988<br>Mail: info@advan-school.jp"
+      },
+
+      // --- Zweites Beispiel (einfach kopieren und anpassen) ---
+      {
+        category: "子ども向け体験イベント",
+        catchcopy: "マイクラで遊びながら、英語とプログラミングを楽しく体験しよう！",
+        title: "マイクラで英語＆プログラミング体験！2/27（土）・28（日）",
+        subtitle: "〜Minecraft × English × Programming〜",
+        description: "英語とプログラミング（マイクラ）を楽しく体験できる、子ども向けの入門イベントです。かんたんな英語、マウス操作、コマンド体験、ミニゲームを通して、遊びながら学びます。",
+
+        point1: "かんたんな英語を使いながらマイクラを体験！",
+        point2: "マウス操作やコマンドなどプログラミングの基礎に挑戦！",
+        point3: "ミニゲームを通して楽しく学べる初心者向けイベント！",
+
+        part: "特別体験イベント",
+        period: "2027年2月27日(土)・2月28日(日)",
+        scheduleNote: "※各クラス45分間の体験レッスンです。",
+
+        timetable: [
+          ["13:00〜13:45", "天神校<br>小学1・2年生", "", "", "", "", "", "西校<br>小学1・2年生"],
+          ["14:30〜15:15", "天神校<br>小学3〜5年生", "", "", "", "", "", "西校<br>小学3〜5年生"],
+          ["16:00〜16:45", "天神校<br>小学1・2年生", "", "", "", "", "", "西校<br>小学1・2年生"],
+          ["17:30〜18:15", "天神校<br>小学3〜5年生", "", "", "", "", "", "西校<br>小学3〜5年生"]
+        ],
+
+        dates: "2027年2月27日(土)・2月28日(日)",
+        duration: "1回45分",
+        inPerson: true,
+        online: false,
+        formatNote: "教室での対面体験イベント",
+
+        target: "6〜7才（英語能力入門）／8〜12才（英語能力初級）",
+        capacity: "定員6人",
+        fee: "500円（税込・1人）",
+        location: "アドバンスクール福岡西校・福岡天神校",
+        itemsNote: "特になし",
+
+        deadline: "",
+        applyMethod: "Webフォームまたはお電話にて受付",
+        applyUrl: "",
+
+        organizer: "アドバンスクール",
+        contact: "アドバンスクール福岡西校・天神校"
+      },
+      // --- Drittes Beispiel (einfach kopieren und anpassen) ---
+      // --- プロ検対策 春期講習 2027 ---
+      {
+        category: "プログラミング能力検定・春期講習",
+        catchcopy: "この春こそ、プロ検合格を目指そう！Advanだからできる、一人ひとりに合わせた合格戦略！",
+        title: "プログラミング能力検定 春期講習 3月29日(月)〜",
+        subtitle: "〜自分に合ったレベルで、合格を目指そう！〜",
+        description: "プログラミング能力検定（プロ検）の合格を目指す、小学生向けの春期集中講座です。順次処理・条件分岐・繰り返し・変数など、検定に必要なプログラミングの基礎知識を復習し、問題演習を通して理解を深めます。一人ひとりの理解度や目標に合わせた学習で、合格を目指します。",
+        point1: "どのコースに在籍していても検定対策ができる！",
+        point2: "一人ひとりの理解度に合わせたレベル別学習！",
+        point3: "いつもの教室で、安心して検定にチャレンジ！",
+
+        part: "春期集中講習",
+        period: "2027年3月29日(月)〜4月5日(月)",
+        scheduleNote: "※全4回の集中レッスンです。",
+
+        timetable: [
+          ["9:00〜10:50", "", "小学1・2年生", "小学1・2年生", "小学1・2年生", "小学1・2年生", "", ""],
+          ["11:00〜12:50", "", "小学3〜5年生", "小学3〜5年生", "小学3〜5年生", "小学3〜5年生", "", ""]
+        ],
+        dates: "2027年3月29日(月)・30日(火)・31日(水)・4月1日(木)<br>プログラミング能力検定（プロ検）受験日：2027年4月5日(月) 10:00〜10:50",
+        duration: "全4回(1回100分)＋検定受験1回",
+        inPerson: true,
+        online: false,
+        formatNote: "アドバンスクール福岡天神校での対面レッスン",
+        target: "小学1・2年生／小学3〜5年生",
+        capacity: "定員6人",
+        fee: "9,900円（税込・1人）",
+        location: "アドバンスクール福岡天神校",
+        itemsNote: "筆記用具・必要に応じてパソコン",
+        deadline: "2027年3月22日(月)",
+        applyMethod: "Webフォームまたはお電話にて受付",
+        applyUrl: "",
+        organizer: "アドバンスクール",
+        contact: "<br>TEL: 092-791-7988<br>Mail: info@advan-school.jp"
+      },
+      // --- プロ検対策 オンラインコース 2027 ---
+      {
+        category: "プログラミング能力検定・オンライン講座",
+        catchcopy: "自宅からプロ検合格を目指そう！オンラインで、一人ひとりに合った合格戦略！",
+        title: "模擬プロ剣オンラインコース 1月21日(木)〜",
+        subtitle: "〜いつでも、どこでも、自分のペースで合格を目指そう！〜",
+        description: "プログラミング能力検定（プロ検）の合格を目指すオンライン学習コースです。順次処理・条件分岐・繰り返し・変数など、検定に必要なプログラミングの基礎知識をオンラインで学習します。問題演習や理解度チェックを通して、一人ひとりのレベルや目標に合わせた合格対策を行います。",
+
+        point1: "自宅からオンラインでプロ検対策ができる！",
+        point2: "一人ひとりの理解度に合わせたレベル別学習！",
+        point3: "オンラインで先生のサポートを受けながら合格を目指せる！",
+
+        part: "オンライン特別講座",
+        period: "全8回(1回50分)＋検定受験1回",
+        scheduleNote: "※受講スケジュールは個別相談OK！",
+
+        timetable: [
+          ["14:00〜14:50", "小学1・2年生", "", "", "", "", "", ""],
+          ["15:00〜15:50", "小学3〜5年生", "", "", "", "", "", ""],
+          ["17:00〜17:50", "", "", "", "", "小学1・2年生", "", ""],
+          ["18:00〜18:50", "", "", "", "", "小学3〜5年生", "", ""]
+        ],
+
+        dates: "1月21日(木)〜",
+        duration: "全8回(1回50分)＋検定受験1回",
+        inPerson: false,
+        online: true,
+
+        formatNote: "Zoom等を利用したオンラインレッスン",
+        target: "小学生・中学生（現在のプログラミング学習レベルに応じて対応）",
+        capacity: "少人数制・個別対応",
+        fee: "お問い合わせください",
+        location: "オンライン（ご自宅から受講可能）",
+        itemsNote: "インターネット接続可能なパソコン・マイク・カメラ",
+        deadline: "随時受付",
+        applyMethod: "Webフォームまたはお電話にて受付",
+        applyUrl: "",
+        organizer: "アドバンスクール",
+        contact: "<br>TEL: 092-791-7988<br>Mail: info@advan-school.jp"
+      }
+      ,
+
+      // ==========================================
+      // ③ キッズラ オンラインプログラミング
+      // ==========================================
+
+      {
+        category: "英語×プログラミング・オンライン",
+        catchcopy: "英語で伝える。自分で考える。プログラムで形にする！",
+        title: "英語で学ぶ！キッズプログラミング 1月20日(水)〜",
+        subtitle: "〜外国人講師と一緒に、Scratchで楽しく学ぼう！〜",
+
+        description: "小学3〜6年生を対象とした、外国人講師によるオンラインプログラミング講座です。Zoomを使った少人数制のレッスンで、Scratchのゲームや作品づくりを通してプログラミングの基礎から応用まで学びます。授業は英語で進めますが、英語が初めてのお子さまにも必要に応じて日本語でサポートします。作品発表や検定への挑戦を通して、自分で考え、英語で伝える力を育てます。",
+
+        point1: "外国人講師と英語でプログラミング！",
+        point2: "Zoomで自宅から気軽に受講できる！",
+        point3: "ScratchからPythonへ、未来につながる学び！",
+
+        part: "英語×キッズプログラミング講座",
+        period: "随時受付中",
+        scheduleNote: "※月2回・1回90分のオンラインレッスンです。<br>受講スケジュールは個別にご相談いただけます。",
+
+        timetable: [
+          ["16:00〜", "", "", "", "●", "", "", ""],
+          ["18:00〜", "", "", "", "●", "", "", ""]
+        ],
+
+        dates: "1月20日(水)〜",
+        duration: "月2回・1回90分",
+        inPerson: false,
+        online: true,
+
+        formatNote: "Zoomによるオンライン少人数制個別指導（同時3名まで）",
+        target: "小学3〜6年生（パソコンの基本操作ができる方）",
+        capacity: "同時3名まで（固定曜日・固定メンバー）",
+        fee: "月謝9,000円（税込）／6か月前納50,000円（税込）",
+        location: "オンライン（Zoom・ご自宅から参加可能）",
+        itemsNote: "インターネット接続可能なパソコン・Zoom受講環境",
+        deadline: "随時受付",
+        applyMethod: "無料体験レッスン・Webフォームまたはお電話にて受付",
+        applyUrl: "",
+        organizer: "アドバンスクール",
+        contact: "<br>TEL: 092-791-7988<br>Mail: info@advan-school.jp"
+      }
+
+    ];
+
+    // =========================================================================
+    // LOGIK ZUM RENDERN (hier musst du nichts ändern)
+    // =========================================================================
+
+    // Dropdown-Optionen füllen
+    const selectEl = document.getElementById("courseSelect");
+    for (let i = 0; i < courses.length; i++) {
+      const option = document.createElement("option");
+      option.value = i;
+      option.textContent = (i + 1) + ". " + courses[i].title;
+      selectEl.appendChild(option);
+    }
+
+    function renderCourses() {
+      const container = document.getElementById("courseContainer");
+      const selectedValue = selectEl.value;
+      container.innerHTML = "";
+
+      for (let i = 0; i < courses.length; i++) {
+        // Filter prüfen
+        if (selectedValue !== "all" && String(i) !== selectedValue) {
+          continue;
+        }
+
+        const c = courses[i];
+
+        // Zeitplan-Zeilen zusammenbauen
+        let timetableRowsHtml = "";
+        for (let r = 0; r < c.timetable.length; r++) {
+          const row = c.timetable[r];
+          timetableRowsHtml += "<tr>";
+          for (let col = 0; col < 8; col++) {
+            const cellText = row[col] || "";
+            const highlightClass = (col > 0 && cellText !== "") ? ' class="active-slot"' : "";
+            timetableRowsHtml += `<td${highlightClass}>${cellText}</td>`;
+          }
+          timetableRowsHtml += "</tr>";
+        }
+
+        // QR-Code Bild oder Platzhalter
+        let qrHtml = "QRコード";
+        if (c.applyUrl && c.applyUrl.trim() !== "") {
+          const encodedUrl = encodeURIComponent(c.applyUrl.trim());
+          qrHtml = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=120x120&data=${encodedUrl}" alt="QRコード">`;
+        }
+
+        // A4-Seite erstellen
+        const pageHtml = `
+          <div class="page-a4">
+            <!-- Kopfbereich -->
+            <div class="header-box">
+              <div class="top-meta">
+                <div class="category-badge">${c.category}</div>
+                <div class="catchcopy-text">${c.catchcopy}</div>
+              </div>
+              <div class="main-title">${c.title}</div>
+              <div class="sub-title">${c.subtitle}</div>
+            </div>
+
+            <!-- Kursbeschreibung & Highlights -->
+            <div class="section-block">
+              <div class="section-title">■ コース・イベント概要</div>
+              <div class="desc-box">${c.description}</div>
+
+              <div class="highlights-grid">
+                <div class="highlight-card">
+                  <span>POINT 1</span>
+                  <p>${c.point1}</p>
+                </div>
+                <div class="highlight-card">
+                  <span>POINT 2</span>
+                  <p>${c.point2}</p>
+                </div>
+                <div class="highlight-card">
+                  <span>POINT 3</span>
+                  <p>${c.point3}</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Zeitplan -->
+            <div class="section-block">
+              <div class="section-title">■ 開講スケジュール・時間割</div>
+              <div class="schedule-header">
+                <div class="part-badge">${c.part}</div>
+                <div><strong>期間：</strong>${c.period}</div>
+                <div><strong>備考：</strong>${c.scheduleNote}</div>
+              </div>
+
+              <table class="timetable">
+                <thead>
+                  <tr>
+                    <th>時間</th>
+                    <th>日</th>
+                    <th>月</th>
+                    <th>火</th>
+                    <th>水</th>
+                    <th>木</th>
+                    <th>金</th>
+                    <th>土</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${timetableRowsHtml}
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Details -->
+            <div class="section-block">
+              <div class="section-title">■ 募集要項・詳細</div>
+              <table class="details-table">
+                <tr>
+                  <th>○ 日時 / 開催日</th>
+                  <td>${c.dates}</td>
+                </tr>
+                <tr>
+                  <th>○ 時間・授業回数</th>
+                  <td>${c.duration}</td>
+                </tr>
+                <tr>
+                  <th>○ レッスン形態</th>
+                  <td>
+                    <div class="inline-group">
+                      <span class="checkbox-item"><span class="checkbox-box">${c.inPerson ? "✓" : ""}</span> 来校（対面）</span>
+                      <span class="checkbox-item"><span class="checkbox-box">${c.online ? "✓" : ""}</span> オンライン</span>
+                      <span><strong>備考：</strong>${c.formatNote}</span>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <th>○ 対象 / 受講目安</th>
+                  <td>${c.target}</td>
+                </tr>
+                <tr>
+                  <th>○ 定員</th>
+                  <td>${c.capacity}</td>
+                </tr>
+                <tr>
+                  <th>○ 参加費 / 参加料</th>
+                  <td>${c.fee}</td>
+                </tr>
+                <tr>
+                  <th>○ 場所 / 会場</th>
+                  <td>${c.location}</td>
+                </tr>
+                <tr>
+                  <th>○ 持ち物・備考</th>
+                  <td>${c.itemsNote}</td>
+                </tr>
+              </table>
+            </div>
+
+            <!-- Anmeldung -->
+            <div class="apply-box">
+              <div class="apply-fields">
+                <strong>【申込締め切り】</strong>
+                <div>${c.deadline}</div>
+
+                <strong>【申込方法】</strong>
+                <div>${c.applyMethod}</div>
+
+                <strong>【申込URL】</strong>
+                <div class="apply-url">${c.applyUrl}</div>
+              </div>
+              <div class="qr-placeholder">${qrHtml}</div>
+            </div>
+
+            <!-- Veranstalter & Kontakt -->
+<div class="organizer-footer">
+  <div><strong>🚀 主催：</strong>${c.organizer}</div>
+  <div><strong>🛎️ お問い合わせ：</strong>${c.contact}</div>
+
+  <div>
+    <strong>🏫 授業風景・教室の様子：</strong>
+    <img src="images/classroom-qr.png" alt="教室の様子 QRコード">
+  </div>
+
+  <div>
+    <strong>🎉 生徒さんの作品：</strong>
+    <img src="images/student-works-qr.png" alt="生徒作品 QRコード">
+  </div>
+</div>
+
+
+            
+          </div>
+        `;
+
+        container.innerHTML += pageHtml;
+      }
+    }
+
+    // Beim Laden der Seite sofort anzeigen
+    renderCourses();
+  </script>
+
+</body>
+
+</html>
